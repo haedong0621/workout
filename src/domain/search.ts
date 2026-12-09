@@ -1,4 +1,8 @@
 // 한글 검색(초성 포함)
+import { CATALOG } from './catalog.ts';
+
+/** 기본 운동의 다른 이름(목록 코드 기준) — 폰에 저장된 다른 이름이 예전 것이어도 새로 추가한 이름으로 찾아짐 */
+const CATALOG_AKA = new Map(CATALOG.map((e) => [e.id, e.aka]));
 const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 
 export function choseong(str: string): string {
@@ -22,6 +26,7 @@ export function matchName(name: string, q: string): boolean {
 }
 
 /** 운동 이름 또는 다른 이름(aka)으로 찾기 */
-export function matchExercise(ex: { name: string; aka?: string[] }, q: string): boolean {
-  return matchName(ex.name, q) || (ex.aka ?? []).some((a) => matchName(a, q));
+export function matchExercise(ex: { id?: string; name: string; aka?: string[]; seed?: boolean }, q: string): boolean {
+  const aka = [...(ex.aka ?? []), ...(ex.seed && ex.id ? CATALOG_AKA.get(ex.id) ?? [] : [])];
+  return matchName(ex.name, q) || aka.some((a) => matchName(a, q));
 }

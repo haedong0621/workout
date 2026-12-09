@@ -197,3 +197,14 @@ describe('새 기본 운동(머신 브이 스쿼트)을 이미 쓰던 폰에도 
     expect(migrate(old(), 3).data.exercises.some((e) => e.id === 'seed-101')).toBe(false);
   });
 });
+
+describe('다른 이름 검색: 폰에 저장된 다른 이름이 예전 것이어도 목록의 새 이름으로 찾아짐', async () => {
+  const { matchExercise } = await import('@/domain/search');
+  it('기본 운동은 목록 코드의 다른 이름도 봄, 직접 만든 운동은 저장된 것만', () => {
+    const stored = { id: 'seed-22', name: '백 익스텐션', aka: ['중량 백 익스텐션'], seed: true };
+    expect(matchExercise(stored, '하이퍼')).toBe(true);
+    expect(matchExercise({ ...stored, id: 'x', seed: false }, '하이퍼')).toBe(false);
+    for (const [q, id] of [['이너타이', 'seed-97'], ['아웃 타이', 'seed-48'], ['펜들레이', 'seed-14'], ['케이블 풀오버', 'seed-64'], ['라잉 레그', 'seed-51']] as const)
+      expect(matchExercise({ id, name: CATALOG.find((e) => e.id === id)!.name, aka: [], seed: true }, q)).toBe(true);
+  });
+});
