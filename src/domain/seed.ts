@@ -1,7 +1,7 @@
 // 처음 설치했을 때 한 번만 들어가는 기본 운동 목록 (settings.seeded로 기록)
 // ⚠️ 여기를 고쳐도 이미 쓰고 있는 폰의 목록은 바뀌지 않아요.
 // v2.6.0부터 기본 목록은 catalog.ts(이름·토글 규칙). 아래 SEED는 예전(v2.5 이전) 목록 — 예전 id 확인용으로만 남김.
-import { CATALOG, kindFor } from './catalog.ts';
+import { CATALOG, kindFor, type CatalogEntry } from './catalog.ts';
 import type { Exercise, ExerciseKind } from './types';
 
 type SeedRow = [name: string, part: string, equip: string, kind?: ExerciseKind];
@@ -70,9 +70,9 @@ export const SEED: readonly SeedRow[] = [
   ['케이블 크런치', '복근', '케이블'],
 ];
 
-/** 새로 설치할 때 넣는 기본 운동 (id는 catalog.ts에 고정) */
-export function seedExercises(now = Date.now()): Exercise[] {
-  return CATALOG.map((e, i) => ({
+/** 기본 운동 하나를 운동 데이터로 */
+export function seedExercise(e: CatalogEntry, createdAt: number): Exercise {
+  return {
     id: e.id,
     name: e.name, part: e.part, equip: e.equip,
     kind: kindFor(e.toggle),
@@ -81,7 +81,12 @@ export function seedExercises(now = Date.now()): Exercise[] {
     memo: '', memoAt: null,
     fav: false, pinned: [],
     seed: true,
-    createdAt: now + i,
+    createdAt,
     toggle: e.toggle, aka: e.aka,
-  }));
+  };
+}
+
+/** 새로 설치할 때 넣는 기본 운동 (id는 catalog.ts에 고정) */
+export function seedExercises(now = Date.now()): Exercise[] {
+  return CATALOG.map((e, i) => seedExercise(e, now + i));
 }

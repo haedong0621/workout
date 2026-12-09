@@ -284,6 +284,26 @@ export const [PENDULUM, PENDULUM_PLATE] = pair('machine-pendulum-squat', PEND_A,
       return parts;
     } }));
 
+// 17-2. 브이 스쿼트: 발 앞 아래 축에서 올라온 양쪽 레버가 어깨 패드를 누르고, 앉을 때 호를 그리며 내려옴
+// 축이 발 앞 아래라 앉을 때 어깨가 아래·뒤로 호를 그림 → 아래 자세는 엉덩이를 뒤로 뺌
+const vsq = (x: number, z: number, lean: number): BodySpec => ({ ...hack(z, lean), pelvis: [x, 0, z] });
+const VSQ_A = vsq(0, 9.0, -6), VSQ_B = vsq(-2.6, 5.6, -14);
+export const [VSQUAT, VSQUAT_PLATE] = pair('machine-v-squat', VSQ_A, VSQ_B, { yaw: -30, center: [1.6, 0, 8.4], floorX: 1.6, floor: [8.5, 4.8] },
+  (p, v) => [...baseFrame(-3.0, 10.4, 3.2), ...cushion([FEET[0] + 0.6, 0, 1.25], [1, 0, 0.35], [0, 1, 0], [1.8, 2.8], 0.18), ...(v === 'pin' ? weightStack(10.6, 0, 12, -1) : [])],
+  (v) => ({ prefer: [9.0, 0, 2.6], single: true, at: (p) => add(p.shMid, [-0.2, 0, 1.1]),
+    base: (P) => [-1, 1].map((s) => tube([P[0], 3.0 * s, 0.3], [P[0], 3.0 * s, P[2]], 0.34)),
+    build: (P, T) => {
+      const side = (y: number): V => [0, y, 0];
+      const parts: LeverParts = {
+        tubes: [[add(P, side(3.0)), add(T, side(2.6))], [add(P, side(-3.0)), add(T, side(-2.6))], [add(T, side(-2.6)), add(T, side(2.6))], [add(P, side(-3.0)), add(P, side(3.0))]],
+        pads: [[add(T, [-1.5, 0, -2.2]), norm(sub(P, T)), [0, 1, 0], [2.4, 1.2]]],
+        rolls: [[add(T, [0.1, 1.15, -0.35]), [1, 0, 0], 0.5], [add(T, [0.1, -1.15, -0.35]), [1, 0, 0], 0.5]],
+      };
+      if (v === 'plate') parts.horns = [[lerp(P, T, 0.22), [0, 1, 0], 2], [lerp(P, T, 0.22), [0, -1, 0], 2]];
+      else parts.cables = [[[10.6, 0, 11.4], lerp(P, T, 0.3)]];
+      return parts;
+    } }));
+
 // 18. 레그 프레스: 플레이트 = 45도 썰매, 핀 = 같은 자세로 발판 레버
 const lp = (ankle: V): BodySpec => ({ pelvis: [0, 0, 3.2], lean: -62, head: 35, arm: { hand: [0.8, 2.6, 2.8], pole: [-1, 0.5, 0] }, leg: { ankle, pole: [0, 0.4, 1], ft: 150 } });
 function lpGear(p: P, v: Var): Shape[] {
@@ -416,7 +436,7 @@ export const MACHINE_ARTS: ExArt[] = [
   CHEST_PRESS, CHEST_PRESS_PLATE, INCLINE_PRESS, INCLINE_PRESS_PLATE, DECLINE_PRESS, DECLINE_PRESS_PLATE, PEC_DECK, PEC_DECK_PLATE, MDIPS, MDIPS_PLATE,
   TBAR, TBAR_PLATE, SEATED_ROW, SEATED_ROW_PLATE, HIGH_ROW, HIGH_ROW_PLATE, LAT_MACHINE, LAT_MACHINE_PLATE, REV_LAT, REV_LAT_PLATE,
   MSP, MSP_PLATE, MLAT, MLAT_PLATE, REAR_DELT, REAR_DELT_PLATE, MCURL, MCURL_PLATE, MTRI, MTRI_PLATE,
-  HACK, HACK_PLATE, PENDULUM, PENDULUM_PLATE, LEG_PRESS, LEG_PRESS_PLATE, LEG_EXT, LEG_EXT_PLATE, SLEG_EXT, SLEG_EXT_PLATE,
+  HACK, HACK_PLATE, PENDULUM, PENDULUM_PLATE, VSQUAT, VSQUAT_PLATE, LEG_PRESS, LEG_PRESS_PLATE, LEG_EXT, LEG_EXT_PLATE, SLEG_EXT, SLEG_EXT_PLATE,
   LYING_CURL, LYING_CURL_PLATE, SEATED_CURL, SEATED_CURL_PLATE, HIP_THRUST, HIP_THRUST_PLATE, ABDUCT, ABDUCT_PLATE, ADDUCT, ADDUCT_PLATE,
   CALF, CALF_PLATE, SCALF, SCALF_PLATE, MCRUNCH, MCRUNCH_PLATE,
 ];

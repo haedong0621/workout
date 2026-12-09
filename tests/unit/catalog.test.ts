@@ -100,8 +100,8 @@ describe('운동 중 장비 토글', async () => {
     done('a', 100, [{ opt: '바벨', sets: [{ w: 100, r: 5, t: 'N', done: true }] }]),
     done('b', 200, [{ opt: '스미스', sets: [{ w: 70, r: 8, t: 'N', done: true }] }]),
   ];
-  it('새 기본 목록 96개, 토글·다른 이름 포함', () => {
-    expect(all.length).toBe(96);
+  it('새 기본 목록 97개, 토글·다른 이름 포함', () => {
+    expect(all.length).toBe(97);
     expect(bench).toMatchObject({ id: 'seed-0', toggle: 'bar' });
     expect(dips).toMatchObject({ toggle: 'body', kind: 'assist' });
   });
@@ -174,5 +174,26 @@ describe('v2.7.0 마이그레이션: 이지바 → 바벨 운동의 이지바 �
   it('예전(v2.5 이전) 목록 데이터는 건드리지 않음', () => {
     const data = { exercises: [{ id: 'seed-0', name: '벤치 프레스', seed: true }], routines: [], sessions: [], body: [], settings: {} };
     expect(migrate(structuredClone(data), 1, MIGRATIONS).data).toEqual(data);
+  });
+});
+
+describe('새 기본 운동(머신 브이 스쿼트)을 이미 쓰던 폰에도 한 번 넣음 (schema 3)', async () => {
+  const { migrate } = await import('@/domain/migrations');
+  const { seedExercises } = await import('@/domain/seed');
+  const old = () => ({ exercises: seedExercises(0).filter((e) => e.id !== 'seed-101').map((e) => ({ ...e })) as unknown as Record<string, unknown>[], routines: [], sessions: [], body: [], settings: {} });
+  it('없으면 추가(핀·플레이트 토글, 다른 이름으로 검색), 기존 운동은 그대로', () => {
+    const d = old();
+    const n = d.exercises.length;
+    const { data, version } = migrate(d, 2);
+    expect(version).toBe(3);
+    expect(data.exercises).toHaveLength(n + 1);
+    expect(data.exercises.find((e) => e.id === 'seed-101')).toMatchObject({ name: '머신 브이 스쿼트', toggle: 'machine', part: '하체', seed: true });
+    expect(findCatalog('V스쿼트')?.id).toBe('seed-101');
+  });
+  it('이미 있으면 두 번 안 넣고, 이미 3단계를 지난 폰(지운 경우)은 다시 안 생김', () => {
+    const d = old();
+    const once = migrate(d, 2).data;
+    expect(migrate(once, 2).data.exercises.filter((e) => e.id === 'seed-101')).toHaveLength(1);
+    expect(migrate(old(), 3).data.exercises.some((e) => e.id === 'seed-101')).toBe(false);
   });
 });

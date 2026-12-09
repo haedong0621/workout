@@ -25,7 +25,7 @@ export const CATALOG_ART: Record<string, string> = {
   'seed-35': 'cable-pushdown', 'seed-36': 'cable-rope-pushdown', 'seed-37': 'barbell-lying-triceps-extension', 'seed-38': 'dumbbell-overhead-triceps-extension',
   'seed-83': 'cable-overhead-triceps-extension', 'seed-84': 'machine-triceps-extension', 'seed-85': 'dumbbell-kickback', 'seed-86': 'barbell-close-grip-bench-press',
   // 하체
-  'seed-39': 'barbell-squat', 'seed-40': 'barbell-front-squat', 'seed-87': 'dumbbell-goblet-squat', 'seed-88': 'machine-hack-squat', 'seed-89': 'machine-pendulum-squat',
+  'seed-39': 'barbell-squat', 'seed-40': 'barbell-front-squat', 'seed-87': 'dumbbell-goblet-squat', 'seed-88': 'machine-hack-squat', 'seed-89': 'machine-pendulum-squat', 'seed-101': 'machine-v-squat',
   'seed-41': 'machine-leg-press', 'seed-42': 'machine-leg-extension', 'seed-90': 'machine-single-leg-extension', 'seed-43': 'machine-lying-leg-curl', 'seed-91': 'machine-seated-leg-curl',
   'seed-44': 'barbell-romanian-deadlift', 'seed-92': 'dumbbell-romanian-deadlift', 'seed-93': 'barbell-stiff-leg-deadlift',
   'seed-94': 'barbell-lunge', 'seed-45': 'dumbbell-lunge', 'seed-95': 'barbell-bulgarian-split-squat', 'seed-46': 'dumbbell-bulgarian-split-squat',

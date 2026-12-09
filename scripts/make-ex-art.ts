@@ -10,7 +10,9 @@ const SCALE = 3;
 const OUT = new URL('../public/exercises/', import.meta.url);
 mkdirSync(OUT, { recursive: true });
 
-for (const art of EX_ARTS) {
+// 일부만: node scripts/make-ex-art.ts machine-v-squat machine-v-squat-plate
+const only = process.argv.slice(2);
+for (const art of EX_ARTS.filter((a) => !only.length || only.includes(a.id))) {
   const frames = art.frames.map((f) => f());
   const n = art.size, W = n * frames.length * SCALE, H = n * SCALE;
   const px = new Uint8Array(W * H * 4);

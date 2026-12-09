@@ -9,6 +9,7 @@
 // ⚠️ 이전 형식을 읽을 수 있게만 바꾸고, 필드를 지우는 변환은 피하세요(이전 버전 앱으로 되돌릴 수 있게).
 
 import { CATALOG, EZ_CHANGED, RETIRED_SEEDS, optionTitle } from './catalog.ts';
+import { seedExercise } from './seed.ts';
 
 export interface RawData {
   exercises: Record<string, unknown>[];
@@ -25,11 +26,29 @@ export interface Migration {
   up(data: RawData): RawData | void;
 }
 
-export const CURRENT_SCHEMA = 2;
+export const CURRENT_SCHEMA = 3;
 
 export const MIGRATIONS: readonly Migration[] = [
   { version: 2, description: '이지바 운동을 바벨 운동의 이지바 옵션으로 (v2.7.0)', up: ezToggle },
+  { version: 3, description: '기본 운동 추가: 머신 브이 스쿼트 (v2.12.0)', up: (d) => addSeeds(d, ['seed-101']) },
 ];
+
+/**
+ * 새 기본 운동을 이미 쓰던 폰에도 넣음 (기본 목록은 처음 설치 때만 채워지니까).
+ * 새 기본 목록(v2.6.0 이후) 데이터에만, 아직 없는 id만 추가. 기존 운동·기록은 그대로.
+ * ⚠️ 매번이 아니라 이 단계에서 한 번만 → 사용자가 지운 기본 운동이 다시 생기지 않음.
+ */
+function addSeeds(d: RawData, ids: readonly string[]): RawData {
+  const isCatalog = d.exercises.some((e) => e.seed === true && !!e.toggle);
+  if (!isCatalog) return d;
+  const have = new Set(d.exercises.map((e) => String(e.id)));
+  const now = Date.now();
+  ids.forEach((id, i) => {
+    const c = CATALOG.find((e) => e.id === id);
+    if (c && !have.has(id)) d.exercises.push(seedExercise(c, now + i) as unknown as Record<string, unknown>);
+  });
+  return d;
+}
 
 /**
  * v2.7.0: 이지바 컬·이지바 업라이트 로우(따로 있던 운동)를 바벨 컬·바벨 업라이트 로우의 "이지바" 옵션으로 합치고,
