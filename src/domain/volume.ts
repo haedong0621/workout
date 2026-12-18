@@ -82,8 +82,11 @@ export function sessionStats(session: Session, includeWarmup = true, now = Date.
     }
   }
   const end = session.endedAt ?? now;
-  return { volume, sets, exercises, byPart, durationSec: Math.max(0, Math.round((end - session.startedAt) / 1000)) };
+  return { volume, sets, exercises, byPart, durationSec: Math.max(0, Math.round((end - session.startedAt - (session.pausedMs ?? 0)) / 1000)) };
 }
+
+/** 운동 시간 시계의 기준 시각 (쉰 시간만큼 뒤로) */
+export const clockStart = (s: Pick<Session, 'startedAt' | 'pausedMs'>): number => s.startedAt + (s.pausedMs ?? 0);
 
 export function setProgress(session: Session): { done: number; total: number } {
   let done = 0, total = 0;

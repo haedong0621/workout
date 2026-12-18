@@ -2,10 +2,10 @@
 import { previousEntry } from '@/domain/history';
 import type { Session } from '@/domain/types';
 import { itemStats, sessionStats } from '@/domain/volume';
-import { shiftStart } from '@/domain/workout';
+import { canResume, shiftStart } from '@/domain/workout';
 import { dateKey, fmtDur, fmtFull, fmtNum, fmtTime, fmtYMD } from '@/lib/format';
 import { parseNum } from '@/lib/num';
-import { exerciseMap, findById, includeWarmup, routineActions, sessions, workoutActions } from '@/store';
+import { activeSession, exerciseMap, findById, includeWarmup, routineActions, sessions, workoutActions } from '@/store';
 import { back, go, paths, type RouteProps } from '@/app/router';
 import { Card, DiffBadge, EmptyState, TopBar } from '@/ui/controls';
 import { choiceSheet, confirmSheet, promptSheet } from '@/ui/dialogs';
@@ -72,6 +72,7 @@ function SessStat({ num, label }: { num: string; label: string }) {
 async function sessionMenu(s: Session) {
   const c = await choiceSheet({
     options: [
+      canResume(s, Date.now()) && { label: '이어서 하기', sub: '오늘 끝낸 운동을 다시 열어요 · 쉰 시간은 빼고 이어서 재요', value: 'resume', icon: 'play' },
       { label: '기록 이름 변경', value: 'name', icon: 'edit' },
       { label: '날짜 수정', value: 'date', icon: 'cal' },
       { label: '시작 시간 수정', value: 'time', icon: 'clock' },
@@ -81,6 +82,15 @@ async function sessionMenu(s: Session) {
     ],
   });
   switch (c) {
+    case 'resume': {
+      if (activeSession.value) {
+        const ok = await confirmSheet({ title: '진행 중인 운동이 있어요', message: '먼저 끝내거나 취소한 뒤에 이어서 할 수 있어요.', ok: '진행 중인 운동 보기', cancel: '닫기' });
+        if (ok) go(paths.workout);
+        return;
+      }
+      if (workoutActions.resumeWorkout(s.id)) { go(paths.workout, { replace: true }); toast('이어서 해요'); }
+      return;
+    }
     case 'name': {
       const v = await promptSheet({ title: '기록 이름', value: s.name, ok: '저장' });
       if (v?.trim()) workoutActions.setSessionField(s.id, { name: v.trim() });
@@ -106,7 +116,7 @@ async function sessionMenu(s: Session) {
       const cur = Math.round(sessionStats(s).durationSec / 60);
       const v = await promptSheet({ title: '총 운동 시간', inputMode: 'numeric', unit: '분', value: String(cur), ok: '저장' });
       const min = Math.round(parseNum(v, 0));
-      if (v != null && min > 0) workoutActions.setSessionField(s.id, { endedAt: s.startedAt + min * 60000 });
+      if (v != null && min > 0) workoutActions.setSessionField(s.id, { endedAt: s.startedAt + (s.pausedMs ?? 0) + min * 60000 });
       return;
     }
     case 'routine': {

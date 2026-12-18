@@ -125,7 +125,8 @@ describe('운동 중 장비 토글', async () => {
     const two = [...sessions, done('e', 300, [{ opt: '바벨', sets: [{ w: 100, r: 5, t: 'N', done: true }, { w: 110, r: 3, t: 'N', done: true }, { w: 120, r: 1, t: 'N', done: true }] }])];
     const s2 = W.setItemOption({ ...base, items: [it0] }, 0, bench, '바벨', two);
     expect(s2.items[0]!.sets.map((x) => [x.w, x.done])).toEqual([[70, true], [110, false], [120, false]]);
-    expect(W.setItemOption({ ...base, items: [it0] }, 0, bench, '바벨', []).items[0]!.sets).toEqual(it0.sets); // 기록 없으면 그대로
+    // 처음 쓰는 옵션(기록 없음) → 체크한 세트 + 기본값 한 줄 (이전 옵션 숫자를 남기지 않음)
+    expect(W.setItemOption({ ...base, items: [it0] }, 0, bench, '바벨', []).items[0]!.sets).toEqual([it0.sets[0], { w: 0, r: 10, t: 'N', done: false }]);
   });
   it('맨몸 토글: 어시스트 ↔ 중량 = 무게 방식도 바뀜', () => {
     const it0 = W.buildItem(dips, [], 3, 1000);

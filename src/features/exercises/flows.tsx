@@ -7,13 +7,16 @@ import { Chip } from '@/ui/controls';
 import { promptSheet } from '@/ui/dialogs';
 import { openSheet, type CloseFn } from '@/ui/sheet';
 import { toast } from '@/ui/toast';
+import { optionTitle } from '@/domain/catalog';
+import { memoOf } from '@/domain/memo';
 
-export async function editMemoFlow(exerciseId: string): Promise<void> {
+export async function editMemoFlow(exerciseId: string, opt?: string | null): Promise<void> {
   const ex = findById('exercises', exerciseId);
   if (!ex) return;
-  const v = await promptSheet({ title: `${ex.name} 메모`, value: ex.memo || '', multiline: true, ok: '저장', placeholder: '세팅, 자세 팁, 시트 높이 등' });
+  const title = ex.toggle && opt ? optionTitle(ex.name, ex.toggle, opt) : ex.name;
+  const v = await promptSheet({ title: `${title} 메모`, value: memoOf(ex, opt).memo, multiline: true, ok: '저장', placeholder: '세팅, 자세 팁, 시트 높이 등' });
   if (v == null) return;
-  exerciseActions.setMemo(exerciseId, v);
+  exerciseActions.setMemo(exerciseId, v, opt);
 }
 
 function RestBody({ exId, close }: { exId: string; close: CloseFn<void> }) {

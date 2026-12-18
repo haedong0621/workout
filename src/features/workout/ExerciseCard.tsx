@@ -20,6 +20,7 @@ import type { SortableBind } from '@/ui/sortable';
 import { toast } from '@/ui/toast';
 import { pickExercises } from '../exercises/ExercisePicker';
 import { editMemoFlow, restSheet } from '../exercises/flows';
+import { memoOf } from '@/domain/memo';
 import { ensureBodyweight } from './flows';
 import { openSetEditor } from './SetEditor';
 import { signal } from '@preact/signals';
@@ -35,6 +36,7 @@ export function ExerciseCard({ session: s, item: it, idx, sort }: { session: Ses
   const opts = ex?.toggle ? TOGGLE_OPTIONS[ex.toggle] : null;
   const allDone = it.sets.length > 0 && it.sets.every((x) => x.done);
   const thumbSrc = ex ?? { id: it.exerciseId, imageId: null, part: it.part, equip: it.equip };
+  const memo = ex ? memoOf(ex, it.opt) : null; // 토글 운동은 옵션별 메모
 
   return (
     <section class={'ex-card' + (allDone ? ' complete' : '')} {...sort}>
@@ -58,11 +60,11 @@ export function ExerciseCard({ session: s, item: it, idx, sort }: { session: Ses
             <Segmented options={opts.map((o) => [o, o] as [string, string])} value={it.opt ?? opts[0]} onChange={(o) => workoutActions.setItemOption(s.id, idx, o)} />
           </div>
         )}
-        {ex && (
-          <button class={'memo-line' + (ex.memo ? '' : ' blank')} type="button" onClick={() => editMemoFlow(ex.id)}>
+        {ex && memo && (
+          <button class={'memo-line' + (memo.memo ? '' : ' blank')} type="button" onClick={() => editMemoFlow(ex.id, it.opt)}>
             <Icon name="note" size={14} />
-            {ex.memo
-              ? <span class="memo-text">{ex.memo}<span class="sub">{ex.memoAt ? `  · ${fmtMD(ex.memoAt)}` : ''}</span></span>
+            {memo.memo
+              ? <span class="memo-text">{memo.memo}<span class="sub">{memo.memoAt ? `  · ${fmtMD(memo.memoAt)}` : ''}</span></span>
               : <span>메모 추가</span>}
           </button>
         )}
@@ -225,7 +227,7 @@ async function exerciseMenu(s: Session, idx: number): Promise<void> {
   switch (c) {
     case 'load': return loadHistorySheet(s, idx);
     case 'rest': if (ex) await restSheet(ex.id); return;
-    case 'memo': if (ex) await editMemoFlow(ex.id); return;
+    case 'memo': if (ex) await editMemoFlow(ex.id, it.opt); return;
     case 'detail': if (ex) go(paths.exercise(ex.id)); return;
     case 'up': case 'down':
       update(s, (x) => ({ ...x, items: W.moveItem(x.items, idx, c === 'up' ? idx - 1 : idx + 1) }));

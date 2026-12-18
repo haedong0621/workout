@@ -1,4 +1,5 @@
 // 종목(운동) 관련 상태 변경
+import { withMemo } from '@/domain/memo';
 import type { Exercise } from '@/domain/types';
 import { toggleForEquip } from '@/domain/catalog';
 import { uuid } from '@/lib/id';
@@ -18,10 +19,9 @@ export const saveExercise = (ex: Exercise): Exercise => put('exercises', ex);
 
 export const updateExercise = (id: string, fn: (e: Exercise) => Exercise) => patch('exercises', id, fn);
 
-/** 메모를 고치면 날짜가 자동으로 오늘로 바뀜. 내용이 같으면 아무것도 안 함 */
-export function setMemo(id: string, memo: string): void {
-  const next = memo.trim();
-  updateExercise(id, (e) => (next === (e.memo || '') ? e : { ...e, memo: next, memoAt: next ? Date.now() : null }));
+/** 메모를 고치면 날짜가 자동으로 오늘로 바뀜. 내용이 같으면 아무것도 안 함. 토글 운동은 옵션(opt)별 메모 */
+export function setMemo(id: string, memo: string, opt?: string | null): void {
+  updateExercise(id, (e) => withMemo(e, opt, memo, Date.now()));
 }
 
 export const toggleFav = (id: string) => updateExercise(id, (e) => ({ ...e, fav: !e.fav }));

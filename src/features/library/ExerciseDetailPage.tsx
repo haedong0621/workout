@@ -1,5 +1,7 @@
 // 종목 상세: 이미지, 최고 기록, 그래프, 메모(수정하면 날짜 자동 갱신), 휴식, 기록 목록
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { memoOf } from '@/domain/memo';
 import { exerciseHistory, lastUsedOption, metricOf, personalRecords, pinnedFirst, type ChartMetric } from '@/domain/history';
 import { TOGGLE_OPTIONS } from '@/domain/catalog';
 import { fmtMD, fmtNum, fmtYMD } from '@/lib/format';
@@ -27,6 +29,10 @@ export function ExerciseDetailPage({ params }: RouteProps) {
   // 바·머신 토글 운동은 옵션별로 기록을 따로 봄 (맨몸은 한 줄로)
   const opts = ex?.toggle && ex.toggle !== 'body' ? TOGGLE_OPTIONS[ex.toggle] : null;
   const [opt, setOpt] = useState<string | undefined>(() => (opts ? lastUsedOption(sessions.value, ex!.id) ?? opts[0] : undefined));
+  // 메모 옵션: 바·머신 토글은 위에서 고른 옵션, 맨몸(어시스트·중량)은 메모 카드 안에서 따로 고름
+  const allOpts = ex?.toggle ? TOGGLE_OPTIONS[ex.toggle] : null;
+  const [bodyOpt, setBodyOpt] = useState<string | undefined>(() => (ex?.toggle === 'body' ? lastUsedOption(sessions.value, ex.id) ?? TOGGLE_OPTIONS.body[0] : undefined));
+  const memoOpt = opts ? opt : bodyOpt;
   const hist = useMemo(() => (ex ? exerciseHistory(sessions.value, ex.id, { includeWarmup: inc, opt: { toggle: ex.toggle, value: opt } }) : []), [sessions.value, ex?.id, inc, opt]);
 
   if (!ex) return <div class="page"><EmptyState title="운동을 찾을 수 없어요" action="종목으로" onAction={() => go(paths.library, { replace: true })} /></div>;
@@ -104,7 +110,9 @@ export function ExerciseDetailPage({ params }: RouteProps) {
         <LineChart points={chartSrc.map((e) => ({ ts: e.ts, value: Math.round(metricOf(e, metric) * 10) / 10 }))} />
       </Card>
 
-      <MemoCard exId={ex.id} memo={ex.memo} memoAt={ex.memoAt} />
+      {/* 토글 운동은 옵션별 메모 (key로 옵션이 바뀌면 다시 그림 → 앞 옵션 메모는 떠날 때 저장) */}
+      <MemoCard key={memoOpt ?? ''} exId={ex.id} opt={memoOpt} memo={memoOf(ex, memoOpt).memo} memoAt={memoOf(ex, memoOpt).memoAt}
+        optPicker={allOpts && !opts ? <Segmented options={allOpts.map((o) => [o, o] as [string, string])} value={memoOpt ?? allOpts[0]} onChange={setBodyOpt} /> : null} />
 
       <div class="card row-card">
         <div class="card-title"><Icon name="timer" size={16} /> 휴식 시간</div>
@@ -138,17 +146,18 @@ export function ExerciseDetailPage({ params }: RouteProps) {
   );
 }
 
-function MemoCard({ exId, memo, memoAt }: { exId: string; memo: string; memoAt: number | null }) {
+function MemoCard({ exId, opt, memo, memoAt, optPicker }: { exId: string; opt?: string; memo: string; memoAt: number | null; optPicker?: ComponentChildren }) {
   const [text, setText] = useState(memo);
   const latest = useRef(text);
   latest.current = text;
   // 다른 곳(운동 화면)에서 메모가 바뀌면 반영
   useEffect(() => setText(memo), [memo]);
   // 아이폰은 버튼을 눌러도 입력창 포커스가 안 빠질 수 있어서, 화면을 떠날 때도 저장
-  useEffect(() => () => exerciseActions.setMemo(exId, latest.current), [exId]);
-  const commit = () => exerciseActions.setMemo(exId, text);
+  useEffect(() => () => exerciseActions.setMemo(exId, latest.current, opt), [exId]);
+  const commit = () => exerciseActions.setMemo(exId, text, opt);
   return (
-    <Card title={<div class="card-title"><Icon name="note" size={16} /> 메모</div>} right={<span class="sub">{memoAt ? `마지막 수정 ${fmtYMD(memoAt)}` : ''}</span>}>
+    <Card title={<div class="card-title"><Icon name="note" size={16} /> 메모{opt ? ` · ${opt}` : ''}</div>} right={<span class="sub">{memoAt ? `마지막 수정 ${fmtYMD(memoAt)}` : ''}</span>}>
+      {optPicker && <div class="memo-opt">{optPicker}</div>}
       <textarea class="input memo-area" rows={3} placeholder="세팅, 자세 팁, 시트 높이, 느낌 등을 적어 두세요" value={text}
         onInput={(e) => setText(e.currentTarget.value)} onBlur={commit} onChange={commit} />
     </Card>

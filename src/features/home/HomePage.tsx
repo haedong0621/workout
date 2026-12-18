@@ -1,5 +1,5 @@
 // 홈: 진행 중 운동, 백업 알림, 루틴, 최근 기록
-import { sessionStats } from '@/domain/volume';
+import { clockStart, sessionStats } from '@/domain/volume';
 import type { Routine } from '@/domain/types';
 import { fmtDur, fmtMD, fmtNum } from '@/lib/format';
 import { isIOS, isStandalone } from '@/services/viewport';
@@ -41,7 +41,7 @@ export function HomePage() {
         <button class="banner active" type="button" onClick={() => go(paths.workout)}>
           <div class="grow">
             <div class="eyebrow">진행 중인 운동</div>
-            <div class="banner-title">{act.name}<span class="sub"> · </span><Elapsed since={act.startedAt} /></div>
+            <div class="banner-title">{act.name}<span class="sub"> · </span><Elapsed since={clockStart(act)} /></div>
           </div>
           <span class="btn primary small">이어서 하기</span>
         </button>

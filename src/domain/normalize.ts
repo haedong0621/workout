@@ -35,7 +35,14 @@ export function normalizeExercise(v: unknown): Exercise | null {
     createdAt: toNum(v.createdAt, 0),
     toggle: v.toggle === 'bar' || v.toggle === 'ez' || v.toggle === 'machine' || v.toggle === 'body' ? v.toggle : null,
     aka: Array.isArray(v.aka) ? v.aka.filter((x): x is string => typeof x === 'string' && !!x) : [],
+    memos: isObj(v.memos) ? normalizeMemos(v.memos) : undefined,
   };
+}
+
+function normalizeMemos(v: Raw): Record<string, { memo: string; memoAt: number | null }> | undefined {
+  const out: Record<string, { memo: string; memoAt: number | null }> = {};
+  for (const [k, m] of Object.entries(v)) if (k && isObj(m)) out[k] = { memo: str(m.memo), memoAt: numOrNull(m.memoAt) };
+  return Object.keys(out).length ? out : undefined;
 }
 
 export function normalizeRoutine(v: unknown): Routine | null {
@@ -104,6 +111,7 @@ export function normalizeSession(v: unknown): Session | null {
     status: v.status === 'active' ? 'active' : 'done',
     bw: Math.max(0, toNum(v.bw, 0)),
     items,
+    pausedMs: toNum(v.pausedMs, 0) > 0 ? toNum(v.pausedMs, 0) : undefined,
   };
 }
 

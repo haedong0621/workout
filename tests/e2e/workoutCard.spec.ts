@@ -110,3 +110,43 @@ test('대체 운동 → "대체" 표시, 안 한 운동은 미실시로 남고, 
   await page.click('.routine-card');
   await expect(sheet(page).locator('.rs-item .grow')).toHaveText(['바벨 벤치 프레스', '케이블 플라이', '바벨 컬']);
 });
+
+test('오늘 끝낸 운동 이어서 하기: 기록 ⋯ → 이어서 하기 → 더 하고 다시 완료', async ({ page }) => {
+  await startWith(page, ['바벨 벤치 프레스', '바벨 컬']);
+  await card(page, 0).locator('.check').first().click();
+  await page.locator('.bottombar .btn.primary').click();
+  await sheet(page).locator('text=저장하고 종료').click();
+  await expect(page.locator('.ex-sum.skipped')).toContainText('바벨 컬'); // 안 한 운동은 미실시
+  await page.locator('.topbar .icon-btn').last().click();
+  await sheet(page).locator('text=이어서 하기').click();
+  // 운동 화면으로: 미실시였던 운동도 다시 살아남
+  await expect(page.locator('.ex-page .ex-name')).toHaveText(['바벨 벤치 프레스', '바벨 컬']);
+  await expect(card(page, 0).locator('.check.on')).toHaveCount(1);
+  await page.locator('.ex-dots .dot').nth(1).click();
+  await card(page, 1).locator('.check').first().click();
+  await page.locator('.bottombar .btn.primary').click();
+  await sheet(page).locator('text=저장하고 종료').click();
+  await expect(page.locator('.ex-sum')).toHaveCount(2);
+  await expect(page.locator('.ex-sum.skipped')).toHaveCount(0);
+});
+
+test('토글 옵션별 메모, 처음 쓰는 옵션은 기본값 한 줄', async ({ page }) => {
+  await startWith(page, ['머신 체스트 프레스']);
+  const memo = card(page, 0).locator('.memo-line');
+  const write = async (text: string) => {
+    await memo.click();
+    await sheet(page).locator('textarea').fill(text);
+    await sheet(page).locator('.btn.primary').click();
+    await expect(page.locator('.sheet')).toHaveCount(0);
+  };
+  await write('핀: 시트 4번');
+  await expect(memo).toContainText('핀: 시트 4번');
+  // 처음 쓰는 옵션(플레이트) → 세트 칸이 기본값 한 줄, 메모는 플레이트 것
+  await card(page, 0).locator('.ex-toggle button', { hasText: '플레이트' }).click();
+  await expect(card(page, 0).locator('.set-row')).toHaveCount(1);
+  await expect(card(page, 0).locator('.set-row .num')).toHaveText(['0', '10']);
+  await expect(memo).toContainText('메모 추가');
+  await write('플레이트: 손잡이 높게');
+  await card(page, 0).locator('.ex-toggle button', { hasText: '핀' }).click();
+  await expect(memo).toContainText('핀: 시트 4번');
+});

@@ -28,7 +28,14 @@ export interface Exercise {
   toggle?: ExerciseToggle | null;
   /** 다른 이름 — 검색용 */
   aka?: string[];
+  /** 토글 옵션별 메모(핀·플레이트 등). 옵션 메모가 없으면 memo(예전 메모)를 보여 줌 */
+  memos?: Record<string, OptionMemo>;
   createdAt: number;
+}
+
+export interface OptionMemo {
+  memo: string;
+  memoAt: number | null;
 }
 
 export interface RoutineItem {
@@ -106,6 +113,8 @@ export interface Session {
   /** 볼륨 계산에 쓴 체중 */
   bw: number;
   items: SessionItem[];
+  /** 쉰 시간(ms): 끝낸 운동을 "이어서 하기"로 다시 열 때까지의 시간. 운동 시간에서 뺌 */
+  pausedMs?: number;
 }
 
 export interface BodyEntry {

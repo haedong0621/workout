@@ -1,6 +1,6 @@
 // 운동 진행 화면
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { setProgress, sessionStats } from '@/domain/volume';
+import { clockStart, setProgress, sessionStats } from '@/domain/volume';
 import type { Session } from '@/domain/types';
 import { fmtDur, fmtNum } from '@/lib/format';
 import { activeSession, exerciseMap, findById, includeWarmup, routineActions, workoutActions } from '@/store';
@@ -78,7 +78,7 @@ export function WorkoutPage() {
           <button class="icon-btn" type="button" onClick={() => go(paths.home)} aria-label="홈으로(운동은 계속돼요)"><Icon name="back" /></button>
           <button class="wk-title" type="button" onClick={() => renameSession(s)}>
             <div class="wk-name">{s.name}</div>
-            <Elapsed since={s.startedAt} class="clock mono" />
+            <Elapsed since={clockStart(s)} class="clock mono" />
           </button>
           <button class="icon-btn" type="button" onClick={() => moreMenu(s)} aria-label="더보기"><Icon name="more" /></button>
         </div>

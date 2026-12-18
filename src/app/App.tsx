@@ -1,4 +1,5 @@
 // 앱 뼈대: 화면 영역 + 하단 탭바 + "운동 중" 미니바 + 시트·토스트
+import { clockStart } from '@/domain/volume';
 import { Component, type ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { fmtClock } from '@/lib/format';
@@ -39,7 +40,7 @@ function MiniBar({ show }: { show: boolean }) {
   return (
     <a class={'minibar' + (show && a ? ' show' : '') + (r.endAt && done ? ' rest-done' : '')} href={paths.workout}>
       <Icon name="play" size={16} />
-      <span class="grow">운동 중 · {a && <Elapsed since={a.startedAt} />}</span>
+      <span class="grow">운동 중 · {a && <Elapsed since={clockStart(a)} />}</span>
       <span class="mini-rest mono">{r.endAt ? (done ? '휴식 끝!' : `휴식 ${fmtClock(restRemainingSec.value)}`) : ''}</span>
       <Icon name="chevron" size={16} />
     </a>

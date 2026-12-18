@@ -89,6 +89,16 @@ export function finishWorkout(id: string, name?: string): Session | undefined {
   return done;
 }
 
+/** 오늘 끝낸 운동을 다시 열어 이어서 하기 (진행 중인 운동이 없을 때만) */
+export function resumeWorkout(id: string): Session | undefined {
+  if (activeSession.value) return undefined;
+  const s = updateSession(id, (x) => (W.canResume(x, Date.now()) ? W.resumeSession(x, Date.now(), exercises.value, sessions.value) : x));
+  if (!s || s.status !== 'active') return undefined;
+  void setSetting('activeSessionId', s.id);
+  if (settings.value.keepAwake) void setWakeLock(true);
+  return s;
+}
+
 export function discardWorkout(): void {
   const s = activeSession.value;
   if (s) removeRecord('sessions', s.id);

@@ -4,7 +4,7 @@ import { DEFAULT_REPS, DEFAULT_ROUTINE_EMOJI, DEFAULT_SET_COUNT } from './consta
 import { lastUsedOption, latestEntry, prefillSets } from './history';
 import { TOGGLE_OPTIONS, kindFor, optionTitle } from './catalog.ts';
 import type { Exercise, Routine, RoutineItem, Session, SessionItem, SetType, WorkoutSet } from './types';
-import { timeOfDayName } from '@/lib/format';
+import { dateKey, timeOfDayName } from '@/lib/format';
 
 export const newSet = (w = 0, r = DEFAULT_REPS, t: SetType = 'N'): WorkoutSet => ({ w, r, t, done: false });
 
@@ -40,7 +40,8 @@ export function setItemOption(s: Session, idx: number, ex: Exercise, opt: string
     const next = { ...it, ...withOption(ex, opt) };
     if (ex.toggle === 'body') return next;
     const last = latestEntry(sessions, ex.id, { before: s.startedAt, excludeId: s.id, opt: { toggle: ex.toggle, value: opt }, routineId: s.routineId });
-    if (!last) return next;
+    // 처음 쓰는 옵션: 이전 옵션 숫자를 남기지 않고, 체크한 세트 + 기본값 한 줄
+    if (!last) return { ...next, sets: [...it.sets.filter((x) => x.done), newSet()] };
     const fill = prefillSets(last);
     const done = it.sets.filter((x) => x.done);
     if (!done.length) return { ...next, sets: fill };
@@ -167,6 +168,28 @@ export function finalizeSession(s: Session, name: string | undefined, now: numbe
   });
   const trimmed = name?.trim();
   return { ...s, items, name: trimmed || s.name, endedAt: now, status: 'done' };
+}
+
+// ---- 이어서 하기 (오늘 끝낸 운동을 다시 열기) ----
+
+/** 오늘 끝낸 운동만 다시 열 수 있음 */
+export const canResume = (s: Session, now: number): boolean =>
+  s.status === 'done' && s.endedAt != null && dateKey(s.endedAt) === dateKey(now);
+
+/** 끝낸 운동을 진행 중으로 되돌림: 쉰 시간은 운동 시간에서 빼고, 미실시 운동은 계획 세트 수만큼 다시 살림 */
+export function resumeSession(s: Session, now: number, exercises: readonly Exercise[], sessions: readonly Session[]): Session {
+  const byId = new Map(exercises.map((e) => [e.id, e]));
+  const others = sessions.filter((x) => x.id !== s.id);
+  const items = s.items.map((it): SessionItem => {
+    if (!it.skipped) return it;
+    const { skipped: _s, planned, ...rest } = it;
+    const n = Math.max(1, planned ?? DEFAULT_SET_COUNT);
+    const ex = byId.get(it.exerciseId);
+    const fresh = ex ? buildItem(ex, others, n, s.startedAt, it.opt, s.routineId) : null;
+    return { ...rest, sets: fresh?.sets ?? Array.from({ length: n }, () => newSet()) };
+  });
+  const paused = (s.pausedMs ?? 0) + Math.max(0, now - (s.endedAt ?? now));
+  return { ...s, status: 'active', endedAt: null, pausedMs: paused, items };
 }
 
 /** 시작 시각을 옮기면 종료 시각도 같이 옮김(운동 시간 유지) */

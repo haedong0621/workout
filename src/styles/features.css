@@ -209,3 +209,5 @@
 .art-label { font-size: 13px; font-weight: 600; }
 .art-rec { position: absolute; top: 6px; right: 6px; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
 .ex-sum.skipped { opacity: 0.75; }
+
+.memo-opt { margin-bottom: 8px; }
