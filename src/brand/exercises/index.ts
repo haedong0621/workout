@@ -6,9 +6,10 @@ import { ARTS as BACK } from './back.ts';
 import { ARTS as BASICS } from './basics.ts';
 import { BENCH_PRESS } from './benchPress.ts';
 import { ARTS as CHEST } from './chest.ts';
+import { ARTS as EXTRA } from './extra.ts';
 import { ARTS as LEGS } from './legs.ts';
 import { ARTS as MACHINES } from './machines.ts';
 import { ARTS as SHOULDERS } from './shoulders.ts';
 import { ARTS as VARIANTS } from './variantArts.ts';
 
-export const EX_ARTS = [BENCH_PRESS, ...BASICS, ...CHEST, ...BACK, ...SHOULDERS, ...ARMS, ...LEGS, ...ABS, ...MACHINES, ...VARIANTS] as const;
+export const EX_ARTS = [BENCH_PRESS, ...BASICS, ...CHEST, ...BACK, ...SHOULDERS, ...ARMS, ...LEGS, ...ABS, ...EXTRA, ...MACHINES, ...VARIANTS] as const;

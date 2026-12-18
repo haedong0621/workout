@@ -2,7 +2,7 @@
 // 같은 운동은 사람 자세·카메라 각도가 같고 장비만 다르다. 레버는 한 덩어리로 회전축에서 돌기만 한다(lever.ts).
 import type { Shape, V } from './iso.ts';
 import { add, lerp, mul, norm, sub } from './iso.ts';
-import { art, cylA, type BodySpec, type ExArt, type LegSpec, type LimbSpec, type Scene } from './kit.ts';
+import { art, cylA, grounded, type BodySpec, type ExArt, type LegSpec, type LimbSpec, type Scene } from './kit.ts';
 import { backPad, pelvisOf, seatPad, type P } from './gear.ts';
 import { leverArt, type LeverDef, type LeverParts } from './lever.ts';
 import { baseFrame, cushion, horn, roll, rope, tube, weightStack } from './machine.ts';
@@ -432,6 +432,50 @@ export const [MCRUNCH, MCRUNCH_PLATE] = pair('machine-crunch', mc(-8), mc(36), {
   (v) => ({ prefer: [0, 3.2, 5.7], base: (P) => [tube([P[0], P[1], 0.3], P, 0.3)],
     build: (P, T, s) => armLever(P, T, s, v, { bend: [-1.0, 0, 0.6], g: [0, 0, 1], hornAt: 0.25, anchor: [-4.4, 0, 13.4] }) }));
 
+// 27. 벨트 스쿼트: 허리 벨트를 발 앞 아래 축 레버에 걸고, 앞 손잡이를 잡고 앉았다 일어남
+const bsq = (down: boolean): BodySpec => grounded({ pelvis: down ? [-0.6, 0, 6.2] : [0, 0, 9.6], lean: down ? 14 : 4, head: 5,
+  arm: { hand: [3.6, 2.2, down ? 9.6 : 11.0], pole: [-1, 0.4, -0.2] }, leg: down ? { th: [84, 18], sh: [-34, 12], ft: 64 } : { th: [0, 10], sh: [0, 7] } });
+const BSQ_A = bsq(false), BSQ_B = bsq(true);
+export const [BELT_SQUAT, BELT_SQUAT_PLATE] = pair('machine-belt-squat', BSQ_A, BSQ_B, { yaw: -35, center: [1.5, 0, 8.4], floorX: 1.5, floor: [8.5, 4.8] },
+  (p, v) => [...baseFrame(-3.2, 9.6, 3.0), ...[-1, 1].map((s) => tube([4.2, 2.6 * s, 0.3], [4.2, 2.6 * s, 11.2], 0.3)), tube([4.2, -2.6, 11.2], [4.2, 2.6, 11.2], 0.26), ...[-1, 1].map((s) => cylA([3.6, 2.2 * s, 11.2], [0, 1, 0], 0.26, 0.5, 'shoe')), ...(v === 'pin' ? weightStack(10.8, 0, 11, -1) : [])],
+  (v) => ({ prefer: [8.2, 0, 1.6], single: true, at: (p) => add(pelvisOf(p), [0.2, 0, -0.9]),
+    base: (P) => [tube([P[0], 0, 0.3], P, 0.36)],
+    build: (P, T) => {
+      const parts: LeverParts = { tubes: [[P, add(T, [0.6, 0, 0])]], cables: [[add(T, [0.6, 0, 0]), add(T, [0, 1.0, 0.9])], [add(T, [0.6, 0, 0]), add(T, [0, -1.0, 0.9])]] };
+      if (v === 'plate') parts.horns = [[lerp(P, T, 0.3), [0, 1, 0], 2], [lerp(P, T, 0.3), [0, -1, 0], 2]];
+      else parts.cables!.push([[10.8, 0, 10.4], lerp(P, T, 0.25)]);
+      return parts;
+    } }));
+
+// 28. 머신 글루트 킥백: 가슴 패드에 기대 손잡이를 잡고, 한 다리로 발판 레버를 뒤로 밂
+const gkb = (L: LegSpec): BodySpec => ({ pelvis: [0, 0, 9.0], lean: 58, head: 25, arm: { hand: [5.8, 2.4, 8.6], pole: [-0.4, 1, -0.6] }, leg: { L, R: { ankle: [0.6, -1.6, 0.9], pole: [1, 0, 0.2], ft: 10 } } });
+const GKB_A = gkb({ th: [50, 6], sh: [-60, 4], ft: 20 }), GKB_B = gkb({ th: [-30, 6], sh: [-40, 4], ft: 20 });
+export const [MGLUTE_KB, MGLUTE_KB_PLATE] = pair('machine-glute-kickback', GKB_A, GKB_B, { yaw: -25, center: [0.6, 0, 8.4], floorX: 0.6, floor: [8, 4.8] },
+  (p, v) => [...baseFrame(-5.4, 7.6, 3.0), ...cushion([2.9, 0, 9.4], norm([0.85, 0, 0.53]), [0, 1, 0], [1.7, 1.3], 0.4), tube([3.2, 0, 8.9], [3.4, 0, 0.3], 0.34), ...[-1, 1].map((s) => cylA([5.8, 2.4 * s, 8.6], [0, 0, 1], 0.24, 0.5, 'shoe')), tube([5.8, -2.4, 8.2], [5.8, 2.4, 8.2], 0.24), ...(v === 'pin' ? weightStack(-6.2, 2.4, 11, 1) : [])],
+  (v) => ({ prefer: [0.2, 2.9, 9.0], single: true, at: (p) => add(p.L.an, [0.2, 0, 0]),
+    base: (P) => [tube([P[0], P[1], 0.3], P, 0.32)],
+    build: (P, T, s) => {
+      const parts: LeverParts = { tubes: [[P, [T[0], P[1], T[2]]], [[T[0], P[1], T[2]], [T[0], 0.6 * s, T[2]]]], pads: [[[T[0] - 0.3, 1.2 * s, T[2]], norm(sub(T, P)), [0, 1, 0], [0.9, 0.7]]] };
+      if (v === 'plate') parts.horns = [[lerp(P, [T[0], P[1], T[2]], 0.45), [0, s, 0], 1]];
+      else parts.cables = [[[-6.2, 2.4, 10.4], lerp(P, [T[0], P[1], T[2]], 0.3)]];
+      return parts;
+    } }));
+
+// 29. 머신 풀오버: 앉아서 팔꿈치를 패드에 대고, 머리 위 → 배 앞으로 (어깨 옆 축)
+const po = (hand: V, pole: V): BodySpec => seated({ hand, pole }, -8);
+const PO_A = po([-0.6, 2.4, 17.0], [0.2, 1, 1]), PO_B = po([3.2, 2.4, 9.4], [0.4, 1, -0.6]);
+export const [PULLOVER_M, PULLOVER_M_PLATE] = pair('machine-pullover', PO_A, PO_B, { ...PRESS_CAM, center: [-0.4, 0, 10.4] },
+  (p, v) => [...seatBase(p, { x0: -4.6, x1: 3.6, backUp: 1.8 }), ...(v === 'pin' ? pinStack(-5.4, 0, 15, 1).shapes : [])],
+  (v) => ({ prefer: [-0.6, 3.2, 14.0], at: (p) => p.L.el,
+    base: (P, s) => [tube([-2.6, 2.6 * s, P[2]], P, 0.26), tube([-2.6, 2.6 * s, 0.3], [-2.6, 2.6 * s, P[2]], 0.3)],
+    build: (P, T, s) => {
+      const parts: LeverParts = { tubes: [[P, T]], pads: [[add(T, [0, 0.2 * s, 0]), norm(sub(T, P)), [0, 1, 0], [0.9, 0.5]]], handles: [[lerp(P, T, 1.25), [0, 1, 0]]] };
+      if (v === 'plate') parts.horns = [[lerp(P, T, -0.35), [0, s, 0], 1]];
+      else parts.cables = [[[-5.4, 0, 14.4], lerp(P, T, -0.35)]];
+      parts.tubes!.push([P, lerp(P, T, -0.35)], [T, lerp(P, T, 1.25)]);
+      return parts;
+    } }));
+
 export const MACHINE_ARTS: ExArt[] = [
   CHEST_PRESS, CHEST_PRESS_PLATE, INCLINE_PRESS, INCLINE_PRESS_PLATE, DECLINE_PRESS, DECLINE_PRESS_PLATE, PEC_DECK, PEC_DECK_PLATE, MDIPS, MDIPS_PLATE,
   TBAR, TBAR_PLATE, SEATED_ROW, SEATED_ROW_PLATE, HIGH_ROW, HIGH_ROW_PLATE, LAT_MACHINE, LAT_MACHINE_PLATE, REV_LAT, REV_LAT_PLATE,
@@ -439,5 +483,6 @@ export const MACHINE_ARTS: ExArt[] = [
   HACK, HACK_PLATE, PENDULUM, PENDULUM_PLATE, VSQUAT, VSQUAT_PLATE, LEG_PRESS, LEG_PRESS_PLATE, LEG_EXT, LEG_EXT_PLATE, SLEG_EXT, SLEG_EXT_PLATE,
   LYING_CURL, LYING_CURL_PLATE, SEATED_CURL, SEATED_CURL_PLATE, HIP_THRUST, HIP_THRUST_PLATE, ABDUCT, ABDUCT_PLATE, ADDUCT, ADDUCT_PLATE,
   CALF, CALF_PLATE, SCALF, SCALF_PLATE, MCRUNCH, MCRUNCH_PLATE,
+  BELT_SQUAT, BELT_SQUAT_PLATE, MGLUTE_KB, MGLUTE_KB_PLATE, PULLOVER_M, PULLOVER_M_PLATE,
 ];
 export const ARTS = MACHINE_ARTS;
