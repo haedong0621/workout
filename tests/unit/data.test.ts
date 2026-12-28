@@ -41,8 +41,8 @@ describe('IndexedDB 저장소', () => {
     expect(data.settings.restDefault).toBe(75);
     expect(data.settings.includeWarmup).toBe(false);
     // v2(이지바 토글) 단계는 예전 목록 데이터에는 아무것도 바꾸지 않음
-    expect(schemaVersion).toBe(3);
-    expect(migrated).toEqual([2, 3]);
+    expect(schemaVersion).toBe(4);
+    expect(migrated).toEqual([2, 3, 4]);
     expect(data.exercises.find((e) => e.id === 'seed-0')!.name).toBe('벤치 프레스');
   });
 
@@ -96,6 +96,28 @@ describe('백업 파일에도 마이그레이션 적용', () => {
   it('이미 최신이면 변환 안 함, 더 새로우면 거부', () => {
     expect((parseBackup({ ...v1, schema: 2 }, [m2], 2).routines[0] as unknown as { tags?: string[] }).tags).toBeUndefined();
     expect(() => parseBackup({ ...v1, schema: 3 }, [m2], 2)).toThrow(/새로운 버전/);
+  });
+});
+
+describe('v4: 목표를 채운 예전 실패 세트 → 자세 무너짐', () => {
+  const sets = [
+    { w: 50, r: 15, t: 'F', done: true, goal: 15 },  // 목표 채움 → 자세 무너짐
+    { w: 50, r: 16, t: 'F', done: true, goal: 15 },  // 목표 넘김 → 자세 무너짐
+    { w: 50, r: 8, t: 'F', done: true, goal: 10 },   // 목표 미달 → 그대로
+    { w: 50, r: 8, t: 'F', done: true },             // 목표 없는 예전 실패 → 그대로
+    { w: 50, r: 10, t: 'N', done: true, goal: 10 },  // 실패 아님 → 그대로
+  ];
+  const raw = () => ({ exercises: [], routines: [], body: [], settings: {}, sessions: [{ id: 's', items: [{ exerciseId: 'seed-0', sets: structuredClone(sets) }] }] });
+  it('앱 데이터: 4단계만 한 번', () => {
+    const r = migrate(raw(), 3);
+    expect(r.applied).toEqual([4]);
+    const out = (r.data.sessions[0]!.items as { sets: { sloppy?: boolean }[] }[])[0]!.sets.map((x) => x.sloppy);
+    expect(out).toEqual([true, true, undefined, undefined, undefined]);
+    expect(migrate(r.data, 4).applied).toEqual([]);
+  });
+  it('예전 백업 파일을 불러올 때도', () => {
+    const file = { app: 'workout-log', version: 1, schema: 3, exportedAt: 0, data: { ...raw(), sessions: [{ id: 's', name: 'x', routineId: null, startedAt: 1, endedAt: 2, status: 'done', bw: 0, items: [{ exerciseId: 'seed-0', name: '바벨 벤치 프레스', part: '가슴', equip: '바벨', kind: 'normal', sets: structuredClone(sets) }] }] } };
+    expect(parseBackup(file).sessions[0]!.items[0]!.sets.map((x) => x.sloppy)).toEqual([true, true, undefined, undefined, undefined]);
   });
 });
 

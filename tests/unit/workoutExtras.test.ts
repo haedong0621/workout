@@ -100,6 +100,34 @@ describe('실패 세트 목표 횟수', () => {
   });
 });
 
+describe('자세 무너짐 표시', () => {
+  const s0 = active([item(a, [[20, 15, true], [60, 10, false]])]);
+  const s1 = W.setSetType(s0, 0, 0, 'W');
+  it('켜고 끄기, 웜업 세트엔 안 붙음', () => {
+    const on = W.toggleSloppy(s1, 0, 1);
+    expect(on.items[0]!.sets[1]!.sloppy).toBe(true);
+    expect(W.toggleSloppy(on, 0, 1).items[0]!.sets[1]).toEqual({ w: 60, r: 10, t: 'N', done: false });
+    expect(W.toggleSloppy(s1, 0, 0)).toEqual(s1);
+  });
+  it('실패로 바꿔도 유지, 웜업으로 바꾸면 지움', () => {
+    const on = W.toggleSloppy(s1, 0, 1);
+    expect(W.setSetType(on, 0, 1, 'F').items[0]!.sets[1]).toEqual({ w: 60, r: 10, t: 'F', done: false, goal: 10, sloppy: true });
+    expect(W.setSetType(on, 0, 1, 'W').items[0]!.sets[1]!.sloppy).toBeUndefined();
+  });
+  it('다음에 불러올 때·세트 추가 때는 이어 가지 않음', () => {
+    expect(prefillSets({ sets: [{ w: 60, r: 10, t: 'N', done: true, sloppy: true }] })).toEqual([{ w: 60, r: 10, t: 'N', done: false }]);
+    expect(W.addSet(W.toggleSloppy(s1, 0, 1), 0).items[0]!.sets[2]!.sloppy).toBeUndefined();
+  });
+  it('볼륨은 실제 횟수 그대로', () => {
+    const done = W.finalizeSession(W.toggleSloppy(W.updateSet(s1, 0, 1, { done: true }), 0, 1), undefined, 2);
+    expect(sessionStats(done).volume).toBe(sessionStats(W.finalizeSession(W.updateSet(s1, 0, 1, { done: true }), undefined, 2)).volume);
+  });
+  it('저장된 값 정리: true만 남김, 웜업이면 지움', () => {
+    const n = normalizeSession({ ...s0, items: [{ ...s0.items[0]!, sets: [{ w: 1, r: 1, t: 'N', done: true, sloppy: 'yes' }, { w: 1, r: 1, t: 'W', done: true, sloppy: true }, { w: 1, r: 1, t: 'F', done: true, sloppy: true }] }] })!;
+    expect(n.items[0]!.sets.map((x) => x.sloppy)).toEqual([undefined, undefined, true]);
+  });
+});
+
 describe('같은 운동이 여러 루틴에 있으면 같은 루틴 기록 우선 (강도 안 섞임)', () => {
   const curl = c;
   const done = (id: string, routineId: string | null, start: number, w: number): Session => ({

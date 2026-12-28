@@ -107,9 +107,23 @@ export function setSetType(s: Session, idx: number, si: number, t: SetType): Ses
   return updateItem(s, idx, (it) => {
     const cur = it.sets[si];
     if (!cur || cur.t === t) return it;
-    const { goal: _g, ...rest } = cur;
+    const { goal: _g, sloppy, ...rest } = cur;
     const sets = it.sets.slice();
-    sets[si] = t === 'F' ? { ...rest, t, goal: cur.r } : { ...rest, t };
+    // 웜업엔 자세 무너짐 표시를 두지 않음
+    const keep = sloppy && t !== 'W' ? { sloppy } : {};
+    sets[si] = t === 'F' ? { ...rest, ...keep, t, goal: cur.r } : { ...rest, ...keep, t };
+    return { ...it, sets };
+  });
+}
+
+/** 자세 무너짐 켜고 끄기 (웜업 세트는 안 됨) */
+export function toggleSloppy(s: Session, idx: number, si: number): Session {
+  return updateItem(s, idx, (it) => {
+    const cur = it.sets[si];
+    if (!cur || cur.t === 'W') return it;
+    const { sloppy, ...rest } = cur;
+    const sets = it.sets.slice();
+    sets[si] = sloppy ? rest : { ...rest, sloppy: true };
     return { ...it, sets };
   });
 }

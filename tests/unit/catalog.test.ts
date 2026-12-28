@@ -185,8 +185,8 @@ describe('새 기본 운동(머신 브이 스쿼트)을 이미 쓰던 폰에도 
   it('없으면 추가(핀·플레이트 토글, 다른 이름으로 검색), 기존 운동은 그대로', () => {
     const d = old();
     const n = d.exercises.length;
-    const { data, version } = migrate(d, 2);
-    expect(version).toBe(3);
+    const { data, applied } = migrate(d, 2);
+    expect(applied).toContain(3);
     expect(data.exercises).toHaveLength(n + 1);
     expect(data.exercises.find((e) => e.id === 'seed-101')).toMatchObject({ name: '머신 브이 스쿼트', toggle: 'machine', part: '하체', seed: true });
     expect(findCatalog('V스쿼트')?.id).toBe('seed-101');

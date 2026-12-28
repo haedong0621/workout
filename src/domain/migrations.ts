@@ -26,12 +26,31 @@ export interface Migration {
   up(data: RawData): RawData | void;
 }
 
-export const CURRENT_SCHEMA = 3;
+export const CURRENT_SCHEMA = 4;
 
 export const MIGRATIONS: readonly Migration[] = [
   { version: 2, description: '이지바 운동을 바벨 운동의 이지바 옵션으로 (v2.7.0)', up: ezToggle },
   { version: 3, description: '기본 운동 추가: 머신 브이 스쿼트 (v2.12.0)', up: (d) => addSeeds(d, ['seed-101']) },
+  { version: 4, description: '실패 세트인데 목표 횟수를 채운 기록 → 자세 무너짐 (v2.14.0)', up: forcedToSloppy },
 ];
+
+/**
+ * v2.14.0: "자세 무너짐" 표시가 생기기 전에는, 동작이 무너진 채 억지로 목표를 채운 세트를
+ * 실패(F) + 횟수 = 목표로 남겼음(사용자 확인). 이런 예전 세트에 한 번만 자세 무너짐을 붙임.
+ * 이후 새 기록은 바꾸지 않음(자세가 괜찮은 실패는 목표 달성으로 인정). 목표가 없는 예전 F 세트는 알 수 없어 그대로.
+ */
+function forcedToSloppy(d: RawData): RawData {
+  for (const s of d.sessions) {
+    for (const it of Array.isArray(s.items) ? (s.items as Record<string, unknown>[]) : []) {
+      for (const st of Array.isArray(it.sets) ? (it.sets as Record<string, unknown>[]) : []) {
+        if (!st || st.t !== 'F' || st.goal == null || st.goal === '') continue;
+        const goal = Number(st.goal); const r = Number(st.r);
+        if (Number.isFinite(goal) && goal > 0 && Number.isFinite(r) && r >= goal) st.sloppy = true;
+      }
+    }
+  }
+  return d;
+}
 
 /**
  * 새 기본 운동을 이미 쓰던 폰에도 넣음 (기본 목록은 처음 설치 때만 채워지니까).

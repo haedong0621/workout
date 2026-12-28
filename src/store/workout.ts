@@ -58,6 +58,7 @@ export function revertSubstitute(sessionId: string, idx: number): void {
 }
 
 export const setSetType = (id: string, idx: number, si: number, t: SetType) => updateSession(id, (s) => W.setSetType(s, idx, si, t));
+export const toggleSloppy = (id: string, idx: number, si: number) => updateSession(id, (s) => W.toggleSloppy(s, idx, si));
 export const removeSet = (id: string, idx: number, si: number) => updateSession(id, (s) => W.removeSet(s, idx, si));
 
 /** 운동 중 장비 토글 바꾸기 (바벨/스미스, 핀/플레이트, 어시스트/중량) */
