@@ -110,7 +110,9 @@ function SetRow({ s, it, set, idx, si }: { s: Session; it: SessionItem; set: Wor
         </button>
         <button class="cell" type="button" onClick={open}>
           <span class="num">{set.r}</span><span class="unit">회</span>
-          {set.t === 'F' && set.goal != null && <span class="eff goal">목표 {set.goal}</span>}
+          {set.t === 'F' && set.goal != null
+            ? <span class="eff goal">목표 {set.goal}{set.sloppy && <span class="sloppy-mark"> · 무너짐</span>}</span>
+            : set.sloppy && <span class="eff goal sloppy-mark">자세 무너짐</span>}
         </button>
         <button class={'check' + (set.done ? ' on' : '')} type="button" aria-label={set.done ? '완료 취소' : '세트 완료'} aria-pressed={set.done} onClick={() => toggleDone(s, idx, si)}>
           <Icon name="check" size={22} />

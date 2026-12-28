@@ -150,3 +150,32 @@ test('토글 옵션별 메모, 처음 쓰는 옵션은 기본값 한 줄', async
   await card(page, 0).locator('.ex-toggle button', { hasText: '핀' }).click();
   await expect(memo).toContainText('핀: 시트 4번');
 });
+
+test('세트 편집에서 자세 무너짐 켜고 끄기 → 세트 줄에 표시, 웜업 세트엔 버튼 없음', async ({ page }) => {
+  await startWith(page, ['바벨 벤치 프레스']);
+  const row = card(page, 0).locator('.set-row').first();
+  await row.locator('.cell').nth(1).click();
+  await sheet(page).locator('button.chip.sloppy').click();
+  await expect(sheet(page).locator('button.chip.sloppy')).toHaveAttribute('aria-pressed', 'true');
+  await expect(sheet(page)).toContainText('동작이 무너진 세트');
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/sloppy-editor.png` });
+  // 실패로 바꿔도 유지
+  await sheet(page).locator('.chips .chip', { hasText: 'F 실패' }).click();
+  await expect(sheet(page).locator('button.chip.sloppy')).toHaveAttribute('aria-pressed', 'true');
+  // 웜업이면 버튼 없음
+  await sheet(page).locator('.chips .chip', { hasText: 'W 웜업' }).click();
+  await expect(sheet(page).locator('button.chip.sloppy')).toHaveCount(0);
+  await sheet(page).locator('.chips .chip', { hasText: 'F 실패' }).click();
+  await sheet(page).locator('button.chip.sloppy').click();
+  await page.mouse.click(5, 5);
+  await expect(page.locator('.sheet')).toHaveCount(0);
+  await expect(row.locator('.goal')).toContainText('무너짐');
+  // 두 번째 세트: 일반 세트 + 자세 무너짐
+  await card(page, 0).locator('.set-row').nth(1).locator('.cell').nth(1).click();
+  await sheet(page).locator('button.chip.sloppy').click();
+  await page.mouse.click(5, 5);
+  await expect(page.locator('.sheet')).toHaveCount(0);
+  await expect(card(page, 0).locator('.set-row').nth(1).locator('.sloppy-mark')).toHaveText('자세 무너짐');
+  await page.waitForTimeout(2500); // 토스트가 사라지길
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/sloppy-card.png` });
+});

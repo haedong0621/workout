@@ -32,6 +32,7 @@
 .chip.active { background: var(--accent-soft); color: var(--accent); border-color: rgba(11, 143, 98, 0.35); }
 .chip.alt.active { background: rgba(179, 136, 255, 0.14); color: #7a4fd6; border-color: rgba(179, 136, 255, 0.4); }
 .chip.fav.active { background: rgba(255, 193, 77, 0.14); color: var(--warn); border-color: rgba(255, 193, 77, 0.4); }
+.chip.sloppy.active { background: rgba(255, 181, 71, 0.15); color: var(--warn); border-color: rgba(255, 181, 71, 0.45); }
 .tag { padding: 4px 10px; border-radius: 999px; background: var(--card2); color: var(--sub); font-size: 12px; font-weight: 600; }
 .tag.accent { background: var(--accent-soft); color: var(--accent); }
 

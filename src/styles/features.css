@@ -49,6 +49,9 @@
 .set-wrap .set-row { position: relative; background: var(--card); touch-action: pan-y; }
 .set-del { position: absolute; top: 0; right: 0; bottom: 0; width: 76px; border-radius: 12px; background: var(--danger, #e04545); color: #fff; font-weight: 700; font-size: 15px; }
 .cell .goal { margin-top: -6px; }
+/* 자세 무너짐: 세트 줄엔 글자, 지난 기록 칩엔 물결 밑줄 */
+.sloppy-mark, .cell .eff.sloppy-mark { color: var(--warn); }
+.set-chip.sloppy { text-decoration: underline wavy var(--warn); text-underline-offset: 3px; }
 .ex-dots { display: flex; justify-content: center; align-items: center; gap: 6px; height: 14px; }
 .ex-dots .dot { position: relative; }
 .ex-dots .dot::after { content: ''; position: absolute; inset: -10px -4px; } /* 누르기 쉽게 */

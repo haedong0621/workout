@@ -81,7 +81,15 @@ function SetEditorBody({ sessionId, itemIndex, setIndex, close }: { sessionId: s
         <NumField label={weightLabel} value={st.w} decimals steps={[-5, -2.5, -1, 1, 2.5, 5]} onChange={(w) => patch({ w })} />
         <NumField label="횟수" value={st.r} decimals={false} steps={[-5, -1, 1, 5]} onChange={(r) => patch({ r })} />
       </div>
+      {st.t !== 'W' && (
+        <div class="chips center">
+          <button class={'chip sloppy' + (st.sloppy ? ' active' : '')} type="button" aria-pressed={!!st.sloppy} onClick={() => workoutActions.toggleSloppy(sessionId, itemIndex, si)}>
+            {st.sloppy ? '✓ ' : ''}자세 무너짐
+          </button>
+        </div>
+      )}
       {st.t === 'F' && st.goal != null && <div class="seted-hint">실패 세트 · 목표 {st.goal}회 → 실제로 한 횟수를 입력하세요</div>}
+      {st.sloppy && <div class="seted-hint">횟수는 채웠지만 뒤쪽 동작이 무너진 세트</div>}
       <div class="seted-hint">{hint}</div>
       <div class="btn-row">
         <button class="btn ghost" type="button" onClick={() => { workoutActions.updateSession(sessionId, (x) => W.applySetToAll(x, itemIndex, si)); toast('모든 세트에 적용했어요'); }}>모든 세트에 적용</button>
